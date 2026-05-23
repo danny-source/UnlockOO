@@ -1,0 +1,719 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>UnlockOO — Windows 檔案解鎖工具</title>
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    :root {
+      --bg:       #1a1a1a;
+      --bg-alt:   #202020;
+      --bg-card:  #252525;
+      --border:   #2e2e2e;
+      --text:     #f0f0f0;
+      --muted:    #888;
+      --orange:   #FF9500;
+      --green:    #5FD32D;
+      --blue:     #0078D4;
+      --red:      #e05555;
+    }
+
+    @media (prefers-color-scheme: light) {
+      :root {
+        --bg:       #f5f5f5;
+        --bg-alt:   #eaeaea;
+        --bg-card:  #ffffff;
+        --border:   #ddd;
+        --text:     #1a1a1a;
+        --muted:    #666;
+      }
+    }
+
+    body {
+      background: var(--bg);
+      color: var(--text);
+      font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', 'Noto Sans',
+                   'Noto Sans SC', 'Noto Sans TC', 'Noto Sans JP', Roboto, sans-serif;
+      font-size: 16px;
+      line-height: 1.65;
+    }
+
+    a { color: var(--orange); text-decoration: none; }
+    a:hover { opacity: .8; }
+
+    /* ── Nav ─────────────────────────────────────── */
+    nav {
+      position: sticky; top: 0; z-index: 100;
+      background: color-mix(in srgb, var(--bg) 92%, transparent);
+      backdrop-filter: blur(10px);
+      border-bottom: 1px solid var(--border);
+      height: 60px;
+      display: flex; align-items: center; justify-content: space-between;
+      padding: 0 40px;
+    }
+    .nav-logo {
+      display: flex; align-items: center; gap: 10px;
+      font-weight: 800; font-size: 1.05rem; color: var(--text);
+    }
+    .nav-logo svg { width: 32px; height: 32px; }
+    .nav-right { display: flex; align-items: center; gap: 14px; }
+    .lang-switcher { display: flex; gap: 3px; }
+    .lang-btn {
+      background: none;
+      border: 1px solid var(--border);
+      color: var(--muted);
+      padding: 3px 9px;
+      border-radius: 6px;
+      cursor: pointer;
+      font-size: .72rem;
+      font-family: inherit;
+      transition: border-color .15s, color .15s;
+    }
+    .lang-btn:hover, .lang-btn.active {
+      border-color: var(--orange);
+      color: var(--orange);
+    }
+    .nav-cta {
+      background: var(--orange);
+      color: #fff !important;
+      padding: 7px 18px;
+      border-radius: 8px;
+      font-weight: 700;
+      font-size: .875rem;
+      transition: opacity .15s;
+    }
+    .nav-cta:hover { opacity: .85; }
+
+    /* ── Hero ────────────────────────────────────── */
+    .hero-wrap {
+      max-width: 1060px; margin: 0 auto;
+      padding: 80px 40px 60px;
+      text-align: center;
+    }
+    .hero-badge {
+      display: inline-flex; align-items: center; gap: 7px;
+      background: rgba(255,149,0,.1);
+      border: 1px solid rgba(255,149,0,.25);
+      color: var(--orange);
+      padding: 4px 13px; border-radius: 20px;
+      font-size: .78rem; margin-bottom: 18px;
+    }
+    .badge-dot { width: 7px; height: 7px; background: var(--green); border-radius: 50%; }
+    .hero-title {
+      font-size: clamp(2.4rem, 5vw, 3.6rem);
+      font-weight: 900;
+      line-height: 1.08; letter-spacing: -.03em;
+      margin-bottom: 14px;
+    }
+    .hero-title .accent { color: var(--orange); }
+    .hero-tagline {
+      font-size: 1.15rem; color: var(--muted);
+      max-width: 520px; margin: 0 auto 28px;
+    }
+    .hero-actions { display: flex; gap: 10px; flex-wrap: wrap; justify-content: center; margin-bottom: 10px; }
+    .btn-primary {
+      display: inline-flex; align-items: center; gap: 7px;
+      background: var(--orange); color: #fff;
+      padding: 13px 26px; border-radius: 10px;
+      font-weight: 700; font-size: .95rem;
+      transition: opacity .15s, transform .1s;
+    }
+    .btn-primary:hover { opacity: .86; transform: translateY(-1px); }
+    .btn-ghost {
+      display: inline-flex; align-items: center; gap: 7px;
+      background: transparent; color: var(--text);
+      border: 1px solid var(--border);
+      padding: 13px 26px; border-radius: 10px;
+      font-weight: 600; font-size: .95rem;
+      transition: border-color .15s;
+    }
+    .btn-ghost:hover { border-color: var(--muted); opacity: 1; }
+    .dl-note { font-size: .8rem; color: var(--muted); }
+
+    /* ── App Screenshot ──────────────────────────── */
+    .screenshot-wrap {
+      max-width: 900px; margin: 3rem auto 0;
+      border-radius: 10px;
+      overflow: hidden;
+      box-shadow: 0 24px 80px rgba(0,0,0,.55);
+      border: 1px solid var(--border);
+    }
+    .screenshot-wrap img { width: 100%; display: block; }
+
+    /* ── Section commons ─────────────────────────── */
+    .section { padding: 72px 40px; }
+    .section-alt { background: var(--bg-alt); border-top: 1px solid var(--border); border-bottom: 1px solid var(--border); }
+    .inner { max-width: 1060px; margin: 0 auto; }
+    .section-eyebrow {
+      text-align: center;
+      font-size: .72rem; text-transform: uppercase;
+      letter-spacing: .12em; color: var(--orange);
+      margin-bottom: 10px;
+    }
+    .section-heading {
+      text-align: center;
+      font-size: 1.9rem; font-weight: 800;
+      margin-bottom: 44px;
+    }
+
+    /* ── Features ────────────────────────────────── */
+    .feature-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 20px;
+    }
+    .feature-card {
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 26px;
+      transition: border-color .2s;
+    }
+    .feature-card:hover { border-color: rgba(255,149,0,.45); }
+    .feature-icon-wrap {
+      width: 46px; height: 46px;
+      border-radius: 11px;
+      display: flex; align-items: center; justify-content: center;
+      margin-bottom: 14px; font-size: 1.4rem;
+    }
+    .ic-blue   { background: rgba(0,120,212,.12); }
+    .ic-orange { background: rgba(255,149,0,.12); }
+    .ic-green  { background: rgba(95,211,45,.12); }
+    .ic-purple { background: rgba(124,77,255,.12); }
+    .ic-teal   { background: rgba(0,188,212,.12); }
+    .ic-red    { background: rgba(224,85,85,.12); }
+    .feature-card h3 { font-size: 1rem; font-weight: 700; margin-bottom: 7px; }
+    .feature-card p  { font-size: .875rem; color: var(--muted); }
+
+    /* ── Unlock Modes ────────────────────────────── */
+    .modes-table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: .9rem;
+    }
+    .modes-table th {
+      text-align: left;
+      padding: .65rem 1rem;
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      font-weight: 700;
+      color: var(--muted);
+      font-size: .75rem;
+      text-transform: uppercase; letter-spacing: .5px;
+    }
+    .modes-table td {
+      padding: .8rem 1rem;
+      border: 1px solid var(--border);
+      vertical-align: top;
+    }
+    .modes-table tr:nth-child(odd) td { background: var(--bg-alt); }
+    .badge-mode {
+      display: inline-block;
+      padding: .2rem .6rem;
+      border-radius: 20px;
+      font-size: .78rem; font-weight: 700; white-space: nowrap;
+    }
+    .bm-handle { background: rgba(0,120,212,.15); color: #4da8f5; }
+    .bm-kill   { background: rgba(224,85,85,.12); color: var(--red); }
+    .check { color: var(--green); }
+    .warn  { color: var(--red); }
+
+    /* ── CLI ─────────────────────────────────────── */
+    .cli-block {
+      background: #0d0f18;
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 1.2rem 1.4rem;
+      font-family: 'Cascadia Code', 'Fira Code', 'Consolas', monospace;
+      font-size: .84rem;
+      line-height: 1.9;
+      overflow-x: auto;
+    }
+    .prompt  { color: #4caf7d; user-select: none; }
+    .cmd     { color: #e8eaf0; }
+    .comment { color: #454d66; }
+    .out     { color: #7a84a0; }
+
+    /* ── Steps ───────────────────────────────────── */
+    .steps-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 28px;
+    }
+    .step { display: flex; gap: 14px; }
+    .step-num {
+      flex-shrink: 0;
+      width: 38px; height: 38px;
+      background: var(--orange); color: #fff;
+      border-radius: 50%;
+      display: flex; align-items: center; justify-content: center;
+      font-weight: 900; font-size: .95rem;
+    }
+    .step h3 { font-size: .95rem; font-weight: 700; margin-bottom: 5px; }
+    .step p  { font-size: .85rem; color: var(--muted); }
+
+    /* ── Sysreq ──────────────────────────────────── */
+    .sysreq-row {
+      display: flex; align-items: flex-start;
+      flex-wrap: wrap; gap: 32px;
+    }
+    .sysreq-group h4 {
+      font-size: .7rem; text-transform: uppercase;
+      letter-spacing: .1em; color: var(--muted);
+      margin-bottom: 10px;
+    }
+    .tags { display: flex; gap: 7px; flex-wrap: wrap; }
+    .tag {
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      padding: 4px 12px; border-radius: 20px;
+      font-size: .78rem; color: var(--muted);
+    }
+
+    /* ── Download CTA ────────────────────────────── */
+    .dl-section { text-align: center; }
+    .dl-section h2 { font-size: 2.2rem; font-weight: 900; margin-bottom: 10px; }
+    .dl-section .sub { color: var(--muted); font-size: .95rem; margin-bottom: 32px; }
+
+    /* ── Footer ──────────────────────────────────── */
+    footer {
+      border-top: 1px solid var(--border);
+      padding: 28px 40px;
+    }
+    .footer-inner {
+      max-width: 1060px; margin: 0 auto;
+      display: flex; align-items: center; justify-content: space-between;
+      font-size: .78rem; color: var(--muted);
+    }
+    .footer-logo {
+      display: flex; align-items: center; gap: 8px;
+      font-weight: 700; color: var(--text);
+    }
+    .footer-logo svg { width: 22px; height: 22px; }
+
+    /* ── Responsive ──────────────────────────────── */
+    @media (max-width: 760px) {
+      nav { padding: 0 20px; }
+      .lang-switcher { display: none; }
+      .hero-wrap { padding: 56px 20px 40px; }
+      .hero-title { font-size: 2.4rem; }
+      .feature-grid, .steps-grid { grid-template-columns: 1fr; }
+      .section { padding: 56px 20px; }
+      footer { padding: 24px 20px; }
+      footer .footer-inner { flex-direction: column; gap: 10px; text-align: center; }
+    }
+  </style>
+</head>
+<body>
+
+<!-- ── Nav ──────────────────────────────────────────── -->
+<nav>
+  <div class="nav-logo">
+    <svg viewBox="0 0 256 256" xmlns="http://www.w3.org/2000/svg">
+      <path d="M30 72 C30 62 38 54 48 54 H94 C101 54 106 57 110 63 L118 76 H210 C220 76 228 84 228 94 V190 C228 200 220 208 210 208 H48 C38 208 30 200 30 190 Z" fill="#0078D4"/>
+      <path d="M30 96 H228 V190 C228 200 220 208 210 208 H48 C38 208 30 200 30 190 Z" fill="#0078D4"/>
+      <path d="M82 139 V125 C82 106 97 91 116 91 C133 91 147 103 150 119" fill="none" stroke="#FF9500" stroke-width="12" stroke-linecap="round"/>
+      <rect x="73" y="134" width="72" height="52" rx="10" fill="#FF9500"/>
+      <circle cx="109" cy="154" r="6" fill="#FFFFFF"/>
+      <rect x="106" y="159" width="6" height="14" rx="3" fill="#FFFFFF"/>
+      <path d="M158 171 L174 187 L207 150" fill="none" stroke="#5FD32D" stroke-width="12" stroke-linecap="round" stroke-linejoin="round"/>
+    </svg>
+    UnlockOO
+  </div>
+  <div class="nav-right">
+    <div class="lang-switcher">
+      <button class="lang-btn" onclick="setLang('zh-TW')">繁中</button>
+      <button class="lang-btn" onclick="setLang('zh-CN')">简中</button>
+      <button class="lang-btn" onclick="setLang('en')">EN</button>
+      <button class="lang-btn" onclick="setLang('ja')">日本語</button>
+      <button class="lang-btn" onclick="setLang('ko')">한국어</button>
+    </div>
+    <!-- TODO: 替換為正式 GitHub Release 下載連結 -->
+    <a href="#download" class="nav-cta" data-i18n="nav_dl">下載</a>
+  </div>
+</nav>
+
+<!-- ── Hero ─────────────────────────────────────────── -->
+<div class="hero-wrap">
+  <div class="hero-badge">
+    <span class="badge-dot"></span>
+    <span data-i18n="badge">v0.1.1 · 免費 · Windows 10+</span>
+  </div>
+  <h1 class="hero-title">Unlock<span class="accent">OO</span></h1>
+  <p class="hero-tagline" data-i18n="tagline">找出誰鎖了你的檔案，一鍵解開。不用重開機。</p>
+  <div class="hero-actions">
+    <!-- TODO: 替換為正式下載連結 -->
+    <a href="#download" class="btn-primary" id="download" data-i18n="btn_dl">⬇ 立即下載</a>
+  </div>
+  <p class="dl-note" data-i18n="dl_note">免安裝 · Self-contained · Windows 10/11 x64 · 建議以管理員執行</p>
+
+  <div class="screenshot-wrap">
+    <picture>
+      <source srcset="screenshot-dark.png" media="(prefers-color-scheme: dark)">
+      <img src="screenshot-light.png" alt="UnlockOO 應用程式截圖">
+    </picture>
+  </div>
+</div>
+
+<!-- ── Features ─────────────────────────────────────── -->
+<section class="section section-alt">
+  <div class="inner">
+    <p class="section-eyebrow" data-i18n="feat_eye">核心功能</p>
+    <h2 class="section-heading" data-i18n="feat_title">不只是另一個「重開機試試」的工具</h2>
+    <div class="feature-grid">
+
+      <div class="feature-card">
+        <div class="feature-icon-wrap ic-blue">🔍</div>
+        <h3 data-i18n="f1_title">即時偵測，精準定位</h3>
+        <p data-i18n="f1_desc">Restart Manager + NtQuerySystemInformation 雙引擎，秒找鎖定程式、PID、Handle 類型與執行檔路徑。</p>
+      </div>
+
+      <div class="feature-card">
+        <div class="feature-icon-wrap ic-orange">🔓</div>
+        <h3 data-i18n="f2_title">Handle 層級解鎖</h3>
+        <p data-i18n="f2_desc">直接關閉目標程序的檔案 Handle，程序繼續執行，資料不遺失。業界最溫和的解法。</p>
+      </div>
+
+      <div class="feature-card">
+        <div class="feature-icon-wrap ic-red">🗑️</div>
+        <h3 data-i18n="f3_title">Kill Fallback</h3>
+        <p data-i18n="f3_desc">Handle 關不掉？確認後強制終止整個程序樹，仍然是你在掌控，不會悄悄動手。</p>
+      </div>
+
+      <div class="feature-card">
+        <div class="feature-icon-wrap ic-purple">🌐</div>
+        <h3 data-i18n="f4_title">五語系，即時切換</h3>
+        <p data-i18n="f4_desc">正體中文 / 簡體中文 / English / 日本語 / 한국어。執行中直接換語言，設定持久化，重啟後記得。</p>
+      </div>
+
+      <div class="feature-card">
+        <div class="feature-icon-wrap ic-teal">⚡</div>
+        <h3 data-i18n="f5_title">Shell 整合，右鍵即開</h3>
+        <p data-i18n="f5_desc">在任意檔案或資料夾按右鍵，直接以 UnlockOO 開啟。系統匣常駐，隨叫隨到。</p>
+      </div>
+
+      <div class="feature-card">
+        <div class="feature-icon-wrap ic-green">🧊</div>
+        <h3 data-i18n="f6_title">單檔 exe，免安裝</h3>
+        <p data-i18n="f6_desc">Self-contained .NET 8，不裝 Runtime，丟到桌面就能跑。不留安裝殘骸。</p>
+      </div>
+
+    </div>
+  </div>
+</section>
+
+<!-- ── Unlock Modes ────────────────────────────────── -->
+<section class="section">
+  <div class="inner">
+    <p class="section-eyebrow" data-i18n="mode_eye">解鎖策略</p>
+    <h2 class="section-heading" data-i18n="mode_title">兩段式解鎖流程</h2>
+    <table class="modes-table">
+      <thead>
+        <tr>
+          <th data-i18n="mt_mode">模式</th>
+          <th data-i18n="mt_principle">原理</th>
+          <th data-i18n="mt_target">目標程序</th>
+          <th data-i18n="mt_risk">資料風險</th>
+          <th data-i18n="mt_when">適用場景</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr>
+          <td>
+            <span class="badge-mode bm-handle" data-i18n="bm_handle">Close Handle</span>
+            <br><small style="color:var(--muted)" data-i18n="bm_handle_sub">預設，優先</small>
+          </td>
+          <td data-i18n="mt_p1">DuplicateHandle + DUPLICATE_CLOSE_SOURCE 關閉遠端 Handle</td>
+          <td><span class="check" data-i18n="mt_continue">繼續執行</span></td>
+          <td><span class="check" data-i18n="mt_none">無</span></td>
+          <td data-i18n="mt_s1">IDE、Node.js、服務程序</td>
+        </tr>
+        <tr>
+          <td>
+            <span class="badge-mode bm-kill" data-i18n="bm_kill">Kill Process</span>
+            <br><small style="color:var(--muted)" data-i18n="bm_kill_sub">Fallback，需確認</small>
+          </td>
+          <td data-i18n="mt_p2">Process.Kill(entireProcessTree) 終止程序樹</td>
+          <td><span class="warn" data-i18n="mt_killed">強制結束</span></td>
+          <td><span class="warn" data-i18n="mt_dataloss">未儲存資料可能遺失</span></td>
+          <td data-i18n="mt_s2">Handle 關不掉的受保護程序</td>
+        </tr>
+      </tbody>
+    </table>
+  </div>
+</section>
+
+<!-- ── Steps ─────────────────────────────────────────── -->
+<section class="section">
+  <div class="inner">
+    <p class="section-eyebrow" data-i18n="step_eye">使用步驟</p>
+    <h2 class="section-heading" data-i18n="step_title">三步完成</h2>
+    <div class="steps-grid">
+      <div class="step">
+        <div class="step-num">1</div>
+        <div>
+          <h3 data-i18n="s1_title">加入路徑</h3>
+          <p data-i18n="s1_desc">拖放、開啟對話框或右鍵選單，支援多個路徑同時查詢，自動記錄最近 20 筆。</p>
+        </div>
+      </div>
+      <div class="step">
+        <div class="step-num">2</div>
+        <div>
+          <h3 data-i18n="s2_title">查看鎖定程式</h3>
+          <p data-i18n="s2_desc">自動掃描，下方面板即時列出所有鎖定程式、PID、Handle 類型與執行檔路徑。</p>
+        </div>
+      </div>
+      <div class="step">
+        <div class="step-num">3</div>
+        <div>
+          <h3 data-i18n="s3_title">解除鎖定</h3>
+          <p data-i18n="s3_desc">點擊「解鎖」，優先 Close Handle；失敗時詢問是否改用 Kill，全程由你決定。</p>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ── Sysreq ────────────────────────────────────────── -->
+<section class="section section-alt" style="padding: 44px 40px;">
+  <div class="inner">
+    <div class="sysreq-row">
+      <div class="sysreq-group">
+        <h4 data-i18n="sys_title">系統需求</h4>
+        <div class="tags">
+          <span class="tag">Windows 10 / 11</span>
+          <span class="tag">x64</span>
+          <span class="tag" data-i18n="sys_admin">部分功能需管理員權限</span>
+        </div>
+      </div>
+      <div class="sysreq-group">
+        <h4 data-i18n="sys_runtime">執行環境</h4>
+        <div class="tags">
+          <span class="tag">.NET 8 Runtime 內含</span>
+          <span class="tag" data-i18n="sys_size">單一執行檔，免安裝</span>
+        </div>
+      </div>
+      <div class="sysreq-group">
+        <h4 data-i18n="sys_dist_title">發行方式</h4>
+        <div class="tags">
+          <span class="tag" data-i18n="sys_freeware">Freeware 免費軟體</span>
+          <span class="tag" data-i18n="sys_exe_only">僅發行執行檔</span>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ── Download CTA ──────────────────────────────────── -->
+<section class="section dl-section">
+  <div class="inner">
+    <h2 data-i18n="dl_title">立即體驗 UnlockOO</h2>
+    <p class="sub" data-i18n="dl_sub">免費下載，無需安裝，開箱即用</p>
+    <!-- TODO: 替換為正式 GitHub Release URL -->
+    <a href="#" class="btn-primary" style="font-size:1.05rem; padding: 15px 36px;" data-i18n="btn_dl">⬇ 立即下載</a>
+    <p style="margin-top:.9rem; font-size:.78rem; color:var(--muted)" data-i18n="dl_ver">v0.1.1 · Windows 10/11 x64</p>
+  </div>
+</section>
+
+<!-- ── Footer ────────────────────────────────────────── -->
+<footer>
+  <div class="footer-inner">
+    <div class="footer-logo">
+      <svg viewBox="0 0 256 256" xmlns="http://www.w3.org/2000/svg">
+        <path d="M30 72 C30 62 38 54 48 54 H94 C101 54 106 57 110 63 L118 76 H210 C220 76 228 84 228 94 V190 C228 200 220 208 210 208 H48 C38 208 30 200 30 190 Z" fill="#0078D4"/>
+        <path d="M30 96 H228 V190 C228 200 220 208 210 208 H48 C38 208 30 200 30 190 Z" fill="#0078D4"/>
+        <path d="M82 139 V125 C82 106 97 91 116 91 C133 91 147 103 150 119" fill="none" stroke="#FF9500" stroke-width="12" stroke-linecap="round"/>
+        <rect x="73" y="134" width="72" height="52" rx="10" fill="#FF9500"/>
+        <circle cx="109" cy="154" r="6" fill="#FFFFFF"/>
+        <rect x="106" y="159" width="6" height="14" rx="3" fill="#FFFFFF"/>
+        <path d="M158 171 L174 187 L207 150" fill="none" stroke="#5FD32D" stroke-width="12" stroke-linecap="round" stroke-linejoin="round"/>
+      </svg>
+      UnlockOO
+    </div>
+    <span>© 2026 <a href="https://da2.35g.tw" target="_blank" rel="noopener" style="color:var(--muted)">DA2 Studio</a></span>
+  </div>
+</footer>
+
+<script>
+const T = {
+  'zh-TW': {
+    nav_dl:'下載', badge:'v0.1.1 · 免費 · Windows 10+',
+    tagline:'找出誰鎖了你的檔案，一鍵解開。不用重開機。',
+    btn_dl:'⬇ 立即下載',
+    dl_note:'免安裝 · Self-contained · Windows 10/11 x64 · 建議以管理員執行',
+    feat_eye:'核心功能', feat_title:'不只是另一個「重開機試試」的工具',
+    f1_title:'即時偵測，精準定位', f1_desc:'Restart Manager + NtQuerySystemInformation 雙引擎，秒找鎖定程式、PID、Handle 類型與執行檔路徑。',
+    f2_title:'Handle 層級解鎖', f2_desc:'直接關閉目標程序的檔案 Handle，程序繼續執行，資料不遺失。業界最溫和的解法。',
+    f3_title:'Kill Fallback', f3_desc:'Handle 關不掉？確認後強制終止整個程序樹，仍然是你在掌控，不會悄悄動手。',
+    f4_title:'五語系，即時切換', f4_desc:'正體中文 / 簡體中文 / English / 日本語 / 한국어。執行中直接換語言，設定持久化，重啟後記得。',
+    f5_title:'Shell 整合，右鍵即開', f5_desc:'在任意檔案或資料夾按右鍵，直接以 UnlockOO 開啟。系統匣常駐，隨叫隨到。',
+    f6_title:'單檔 exe，免安裝', f6_desc:'Self-contained .NET 8，不裝 Runtime，丟到桌面就能跑。不留安裝殘骸。',
+    mode_eye:'解鎖策略', mode_title:'兩段式解鎖流程',
+    mt_mode:'模式', mt_principle:'原理', mt_target:'目標程序', mt_risk:'資料風險', mt_when:'適用場景',
+    bm_handle:'Close Handle', bm_handle_sub:'預設，優先', bm_kill:'Kill Process', bm_kill_sub:'Fallback，需確認',
+    mt_p1:'DuplicateHandle + DUPLICATE_CLOSE_SOURCE 關閉遠端 Handle',
+    mt_p2:'Process.Kill(entireProcessTree) 終止程序樹',
+    mt_continue:'繼續執行 ✓', mt_none:'無', mt_s1:'IDE、Node.js、服務程序',
+    mt_killed:'強制結束', mt_dataloss:'未儲存資料可能遺失', mt_s2:'Handle 關不掉的受保護程序',
+    step_eye:'使用步驟', step_title:'三步完成',
+    s1_title:'加入路徑', s1_desc:'拖放、工具列「加入檔案／加入目錄」或右鍵選單，加入後自動掃描，出現在「監看路徑列表」。',
+    s2_title:'查看鎖定程式', s2_desc:'「監看路徑列表」顯示狀態與擁有權；下方「鎖定程式」面板列出類型、程式名稱、公司、PID 與執行路徑。',
+    s3_title:'解除鎖定', s3_desc:'點擊工具列「解鎖」，優先關閉 Handle；Handle 關不掉時詢問是否終止程序，全程由你決定。',
+    sys_title:'系統需求', sys_admin:'部分功能需管理員權限',
+    sys_runtime:'執行環境', sys_size:'單一執行檔，免安裝',
+    sys_dist_title:'發行方式', sys_freeware:'Freeware 免費軟體', sys_exe_only:'僅發行執行檔',
+    dl_title:'立即體驗 UnlockOO', dl_sub:'免費下載，無需安裝，開箱即用',
+    dl_ver:'v0.1.1 · Windows 10/11 x64',
+  },
+  'zh-CN': {
+    nav_dl:'下载', badge:'v0.1.1 · 免费 · Windows 10+',
+    tagline:'找出谁锁了你的文件，一键解开。不用重启。',
+    btn_dl:'⬇ 立即下载',
+    dl_note:'免安装 · Self-contained · Windows 10/11 x64 · 建议以管理员运行',
+    feat_eye:'核心功能', feat_title:'不只是另一个「重启试试」的工具',
+    f1_title:'即时检测，精准定位', f1_desc:'Restart Manager + NtQuerySystemInformation 双引擎，秒找锁定程序、PID、Handle 类型与路径。',
+    f2_title:'Handle 层级解锁', f2_desc:'直接关闭目标进程的文件 Handle，进程继续运行，数据不丢失。',
+    f3_title:'Kill Fallback', f3_desc:'Handle 关不掉？确认后强制终止整个进程树，仍然由你掌控。',
+    f4_title:'五语言，即时切换', f4_desc:'繁体中文 / 简体中文 / English / 日本語 / 한국어。运行中直接换语言，设置持久化。',
+    f5_title:'Shell 集成，右键直开', f5_desc:'在任意文件或文件夹右键，直接以 UnlockOO 打开。系统托盘常驻，随叫随到。',
+    f6_title:'单文件 exe，免安装', f6_desc:'Self-contained .NET 8，无需安装 Runtime，双击即用。',
+    mode_eye:'解锁策略', mode_title:'两段式解锁流程',
+    mt_mode:'模式', mt_principle:'原理', mt_target:'目标进程', mt_risk:'数据风险', mt_when:'适用场景',
+    bm_handle:'Close Handle', bm_handle_sub:'默认，优先', bm_kill:'Kill Process', bm_kill_sub:'Fallback，需确认',
+    mt_p1:'DuplicateHandle + DUPLICATE_CLOSE_SOURCE 关闭远端 Handle',
+    mt_p2:'Process.Kill(entireProcessTree) 终止进程树',
+    mt_continue:'继续运行 ✓', mt_none:'无', mt_s1:'IDE、Node.js、服务进程',
+    mt_killed:'强制结束', mt_dataloss:'未保存数据可能丢失', mt_s2:'Handle 关不掉的受保护进程',
+    step_eye:'使用步骤', step_title:'三步完成',
+    s1_title:'添加路径', s1_desc:'拖放、工具栏「添加文件／添加目录」或右键菜单，添加后自动扫描，显示在「监看路径列表」。',
+    s2_title:'查看锁定进程', s2_desc:'「监看路径列表」显示状态与所有权；下方「锁定程序」面板列出类型、程序名称、公司、PID 与路径。',
+    s3_title:'解除锁定', s3_desc:'点击工具栏「解锁」，优先关闭 Handle；关不掉时询问是否终止进程，全程由你决定。',
+    sys_title:'系统需求', sys_admin:'部分功能需管理员权限',
+    sys_runtime:'运行环境', sys_size:'单一可执行文件，免安装',
+    sys_dist_title:'发行方式', sys_freeware:'Freeware 免费软件', sys_exe_only:'仅发行可执行文件',
+    dl_title:'立即体验 UnlockOO', dl_sub:'免费下载，无需安装，开箱即用',
+    dl_ver:'v0.1.1 · Windows 10/11 x64',
+  },
+  'en': {
+    nav_dl:'Download', badge:'v0.1.1 · Free · Windows 10+',
+    tagline:'Find what\'s locking your files. Unlock it. No reboot.',
+    btn_dl:'⬇ Download Now',
+    dl_note:'No install · Self-contained · Windows 10/11 x64 · Run as Admin for best results',
+    feat_eye:'Features', feat_title:'Not just another "try restarting" tool',
+    f1_title:'Instant Detection', f1_desc:'Dual-engine scan (Restart Manager + NtQuerySystemInformation) instantly identifies locking processes, PID, Handle type, and exe path.',
+    f2_title:'Handle-Level Unlock', f2_desc:'Close a remote file Handle directly via DuplicateHandle, leaving the target process running. No data loss.',
+    f3_title:'Kill Fallback', f3_desc:'Handle won\'t close? Confirm and forcibly terminate the entire process tree — always on your terms.',
+    f4_title:'5 Languages, Live Switch', f4_desc:'Traditional Chinese / Simplified Chinese / English / Japanese / Korean. Switch at runtime, settings persist.',
+    f5_title:'Shell Integration, Right-Click Ready', f5_desc:'Right-click any file or folder to open it in UnlockOO. System tray keeps it always at hand.',
+    f6_title:'Single exe, Zero Install', f6_desc:'Self-contained .NET 8. Drop it on your desktop and run. Leaves nothing behind.',
+    mode_eye:'Unlock Strategy', mode_title:'Two-Stage Unlock Flow',
+    mt_mode:'Mode', mt_principle:'Mechanism', mt_target:'Target Process', mt_risk:'Data Risk', mt_when:'Best For',
+    bm_handle:'Close Handle', bm_handle_sub:'Default, preferred', bm_kill:'Kill Process', bm_kill_sub:'Fallback, confirmation required',
+    mt_p1:'DuplicateHandle + DUPLICATE_CLOSE_SOURCE closes remote Handle',
+    mt_p2:'Process.Kill(entireProcessTree) terminates process tree',
+    mt_continue:'Keeps running ✓', mt_none:'None', mt_s1:'IDEs, Node.js, services',
+    mt_killed:'Force terminated', mt_dataloss:'Unsaved data may be lost', mt_s2:'Protected processes where Handle close fails',
+    step_eye:'How It Works', step_title:'Three Steps',
+    s1_title:'Add a Path', s1_desc:'Drag-drop, toolbar Add File/Folder, or right-click menu. Scan starts automatically and the path appears in the Watch List.',
+    s2_title:'See What\'s Locking', s2_desc:'The Watch List shows status and ownership. The Locked Processes panel below shows type, name, company, PID, and exe path.',
+    s3_title:'Unlock It', s3_desc:'Click Unlock in the toolbar. Tries Close Handle first; asks to kill the process if that fails. You\'re always in control.',
+    sys_title:'System Requirements', sys_admin:'Some features require admin privileges',
+    sys_runtime:'Runtime', sys_size:'Single executable, no install',
+    sys_dist_title:'Distribution', sys_freeware:'Freeware', sys_exe_only:'Executable only, no source',
+    dl_title:'Try UnlockOO Now', dl_sub:'Free. No installation. Ready to run.',
+    dl_ver:'v0.1.1 · Windows 10/11 x64',
+  },
+  'ja': {
+    nav_dl:'ダウンロード', badge:'v0.1.1 · 無料 · Windows 10+',
+    tagline:'ファイルをロックしているのは誰？ワンクリックで解除。再起動不要。',
+    btn_dl:'⬇ 今すぐダウンロード',
+    dl_note:'インストール不要 · Self-contained · Windows 10/11 x64 · 管理者実行を推奨',
+    feat_eye:'主な機能', feat_title:'「再起動してみて」だけじゃないツール',
+    f1_title:'即時検出・正確な特定', f1_desc:'デュアルエンジンで瞬時にロックプロセス、PID、Handleタイプ、パスを特定します。',
+    f2_title:'Handle レベルのロック解除', f2_desc:'対象プロセスのファイル Handle を直接閉じます。プロセスはそのまま動作し続けます。',
+    f3_title:'Kill フォールバック', f3_desc:'Handle が閉じられない場合、確認後にプロセスツリーを強制終了します。常に操作者が判断します。',
+    f4_title:'5言語、リアルタイム切替', f4_desc:'繁体字中国語 / 簡体字中国語 / 英語 / 日本語 / 韓国語。実行中に言語を変更でき、設定は保存されます。',
+    f5_title:'Shell統合、右クリックで即起動', f5_desc:'任意のファイルやフォルダを右クリックして UnlockOO で開けます。システムトレイで常駐。',
+    f6_title:'単一 exe、インストール不要', f6_desc:'Self-contained .NET 8。Runtimeのインストール不要。デスクトップに置くだけで使えます。',
+    mode_eye:'ロック解除の戦略', mode_title:'2段階ロック解除フロー',
+    mt_mode:'モード', mt_principle:'仕組み', mt_target:'対象プロセス', mt_risk:'データリスク', mt_when:'適用場面',
+    bm_handle:'Handle を閉じる', bm_handle_sub:'デフォルト・優先', bm_kill:'プロセスを終了', bm_kill_sub:'フォールバック・要確認',
+    mt_p1:'DuplicateHandle + DUPLICATE_CLOSE_SOURCE でリモートHandleを閉じる',
+    mt_p2:'Process.Kill(entireProcessTree) でプロセスツリーを終了',
+    mt_continue:'実行継続 ✓', mt_none:'なし', mt_s1:'IDE、Node.js、サービス',
+    mt_killed:'強制終了', mt_dataloss:'未保存データが失われる可能性', mt_s2:'Handleを閉じられない保護プロセス',
+    step_eye:'使い方', step_title:'3ステップで完了',
+    s1_title:'パスを追加', s1_desc:'ドラッグ＆ドロップ、ツールバーの「ファイル追加／ディレクトリ追加」、または右クリックメニューから。追加後に自動スキャンして「監視パスリスト」に表示されます。',
+    s2_title:'ロックプロセスを確認', s2_desc:'「監視パスリスト」に状態と所有権が表示。下部の「ロックプロセス」パネルにタイプ、プロセス名、会社、PID、実行ファイルパスが一覧表示されます。',
+    s3_title:'ロック解除', s3_desc:'ツールバーの「解除」をクリック。まずHandleを閉じ、閉じられない場合はプロセスを終了するか確認します。',
+    sys_title:'システム要件', sys_admin:'一部機能は管理者権限が必要',
+    sys_runtime:'実行環境', sys_size:'単一実行ファイル、インストール不要',
+    sys_dist_title:'配布形態', sys_freeware:'Freeware 無料ソフト', sys_exe_only:'実行ファイルのみ配布',
+    dl_title:'UnlockOO を今すぐ試す', dl_sub:'無料ダウンロード。インストール不要。',
+    dl_ver:'v0.1.1 · Windows 10/11 x64',
+  },
+  'ko': {
+    nav_dl:'다운로드', badge:'v0.1.1 · 무료 · Windows 10+',
+    tagline:'파일을 잠근 프로세스를 찾아 즉시 해제하세요. 재부팅 필요 없이.',
+    btn_dl:'⬇ 지금 다운로드',
+    dl_note:'설치 불필요 · Self-contained · Windows 10/11 x64 · 관리자 실행 권장',
+    feat_eye:'주요 기능', feat_title:'단순히 재부팅만 권하지 않는 도구',
+    f1_title:'즉시 감지, 정확한 식별', f1_desc:'이중 엔진 스캔으로 잠금 프로세스, PID, Handle 유형, 경로를 즉시 파악합니다.',
+    f2_title:'Handle 수준 잠금 해제', f2_desc:'원격 프로세스의 파일 Handle을 직접 닫아 데이터 손실 없이 파일을 해제합니다.',
+    f3_title:'Kill 폴백', f3_desc:'Handle을 닫을 수 없는 경우 확인 후 프로세스 트리를 강제 종료합니다. 항상 사용자가 결정합니다.',
+    f4_title:'5개 언어, 실시간 전환', f4_desc:'번체 중국어 / 간체 중국어 / 영어 / 일본어 / 한국어. 실행 중 언어 변경 가능, 설정 저장됨.',
+    f5_title:'Shell 통합, 우클릭으로 바로 열기', f5_desc:'임의의 파일이나 폴더를 우클릭하여 UnlockOO로 바로 열 수 있습니다. 시스템 트레이 상주.',
+    f6_title:'단일 exe, 설치 불필요', f6_desc:'Self-contained .NET 8. Runtime 설치 불필요. 바탕화면에 놓고 바로 실행.',
+    mode_eye:'잠금 해제 전략', mode_title:'2단계 잠금 해제 흐름',
+    mt_mode:'모드', mt_principle:'방식', mt_target:'대상 프로세스', mt_risk:'데이터 위험', mt_when:'적합한 경우',
+    bm_handle:'Handle 닫기', bm_handle_sub:'기본, 우선', bm_kill:'프로세스 종료', bm_kill_sub:'폴백, 확인 필요',
+    mt_p1:'DuplicateHandle + DUPLICATE_CLOSE_SOURCE 로 원격 Handle 닫기',
+    mt_p2:'Process.Kill(entireProcessTree)로 프로세스 트리 종료',
+    mt_continue:'계속 실행 ✓', mt_none:'없음', mt_s1:'IDE, Node.js, 서비스',
+    mt_killed:'강제 종료', mt_dataloss:'저장되지 않은 데이터 손실 가능', mt_s2:'Handle을 닫을 수 없는 보호 프로세스',
+    step_eye:'사용 방법', step_title:'3단계로 완료',
+    s1_title:'경로 추가', s1_desc:'드래그 앤 드롭, 도구 모음 「파일 추가/디렉토리 추가」 또는 우클릭 메뉴 사용. 추가 후 자동 스캔하여 「감시 경로 목록」에 표시됩니다.',
+    s2_title:'잠금 프로세스 확인', s2_desc:'「감시 경로 목록」에 상태와 소유권 표시. 하단 「잠금 프로세스」 패널에 유형, 프로세스 이름, 회사, PID, 실행 파일 경로가 나열됩니다.',
+    s3_title:'잠금 해제', s3_desc:'도구 모음 「해제」 클릭. 먼저 Handle 닫기를 시도하고, 실패 시 프로세스 종료 여부를 묻습니다.',
+    sys_title:'시스템 요구 사항', sys_admin:'일부 기능은 관리자 권한 필요',
+    sys_runtime:'런타임', sys_size:'단일 실행 파일, 설치 불필요',
+    sys_dist_title:'배포 방식', sys_freeware:'Freeware 무료 소프트웨어', sys_exe_only:'실행 파일만 배포',
+    dl_title:'UnlockOO 지금 체험하기', dl_sub:'무료 다운로드. 설치 불필요. 바로 사용.',
+    dl_ver:'v0.1.1 · Windows 10/11 x64',
+  }
+};
+
+function setLang(lang) {
+  document.documentElement.lang = lang;
+  document.querySelectorAll('.lang-btn').forEach(btn => {
+    const map = {'zh-TW':'繁中','zh-CN':'简中','en':'EN','ja':'日本語','ko':'한국어'};
+    btn.classList.toggle('active', btn.textContent.trim() === map[lang]);
+  });
+  const d = T[lang] || T['zh-TW'];
+  document.querySelectorAll('[data-i18n]').forEach(el => {
+    const v = d[el.dataset.i18n];
+    if (v !== undefined) el.textContent = v;
+  });
+  const titles = {
+    'zh-TW':'UnlockOO — Windows 檔案解鎖工具',
+    'zh-CN':'UnlockOO — Windows 文件解锁工具',
+    'en':'UnlockOO — File Unlock Tool for Windows',
+    'ja':'UnlockOO — Windows ファイルロック解除ツール',
+    'ko':'UnlockOO — Windows 파일 잠금 해제 도구'
+  };
+  document.title = titles[lang] || titles['zh-TW'];
+}
+
+(function() {
+  const lang = navigator.language || '';
+  if      (lang.startsWith('ja'))              setLang('ja');
+  else if (lang.startsWith('ko'))              setLang('ko');
+  else if (lang.startsWith('zh-CN') || lang === 'zh-Hans') setLang('zh-CN');
+  else if (lang.startsWith('en'))              setLang('en');
+  else                                         setLang('zh-TW');
+})();
+</script>
+</body>
+</html>
